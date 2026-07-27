@@ -1,0 +1,14 @@
+# dependencies / build
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+.test-out/
+
+# env — giữ .env.example, bỏ .env.local
+.env
+.env*.local
+
+# logs / misc
+*.log
+.DS_Store

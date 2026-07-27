@@ -1,0 +1,421 @@
+import type { Dict } from './types';
+
+/** Các panel con trong gateway: Nhiệt-Ẩm, Chênh áp, Sơ đồ, FFU board, lịch sử cảm biến, SPC, Ngưỡng. */
+export const panels = {
+  // Dùng chung giữa các panel
+  'panels.onlineCount': {
+    vi: '{count} online',
+    en: '{count} online',
+    zh: '{count} 在线',
+    th: '{count} ออนไลน์',
+  },
+  'panels.trendSystemAvg': {
+    vi: 'Xu hướng (TB hệ thống)',
+    en: 'Trend (system average)',
+    zh: '趋势（系统平均）',
+    th: 'แนวโน้ม (ค่าเฉลี่ยระบบ)',
+  },
+
+  // Nhãn trường + đơn vị (dùng cho series biểu đồ / cột báo cáo)
+  'panels.field.tempC': {
+    vi: 'Nhiệt độ (°C)',
+    en: 'Temperature (°C)',
+    zh: '温度 (°C)',
+    th: 'อุณหภูมิ (°C)',
+  },
+  'panels.field.humiPct': {
+    vi: 'Độ ẩm (%)',
+    en: 'Humidity (%)',
+    zh: '湿度 (%)',
+    th: 'ความชื้น (%)',
+  },
+  'panels.field.psPa': {
+    vi: 'Chênh áp (Pa)',
+    en: 'Differential pressure (Pa)',
+    zh: '压差 (Pa)',
+    th: 'ความดันต่าง (Pa)',
+  },
+
+  // Panel Nhiệt-Ẩm
+  'panels.th.name': { vi: 'Nhiệt-Ẩm', en: 'Temp-Humidity', zh: '温湿度', th: 'อุณหภูมิ-ความชื้น' },
+  'panels.th.title': {
+    vi: 'Nhiệt-Ẩm · {count} cảm biến',
+    en: 'Temp-Humidity · {count} sensors',
+    zh: '温湿度 · {count} 个传感器',
+    th: 'อุณหภูมิ-ความชื้น · {count} เซนเซอร์',
+  },
+  'panels.th.noPermission': {
+    vi: 'Bạn không có quyền xem chi tiết nhiệt-ẩm (th.view).',
+    en: 'You do not have permission to view temperature-humidity details (th.view).',
+    zh: '您无权查看温湿度详情 (th.view)。',
+    th: 'คุณไม่มีสิทธิ์ดูรายละเอียดอุณหภูมิ-ความชื้น (th.view)',
+  },
+
+  // Panel Chênh áp
+  'panels.pressure.title': {
+    vi: 'Chênh áp · {count} cảm biến',
+    en: 'Differential pressure · {count} sensors',
+    zh: '压差 · {count} 个传感器',
+    th: 'ความดันต่าง · {count} เซนเซอร์',
+  },
+  'panels.pressure.noPermission': {
+    vi: 'Bạn không có quyền xem chi tiết chênh áp (pressure.view).',
+    en: 'You do not have permission to view differential pressure details (pressure.view).',
+    zh: '您无权查看压差详情 (pressure.view)。',
+    th: 'คุณไม่มีสิทธิ์ดูรายละเอียดความดันต่าง (pressure.view)',
+  },
+  'panels.pressure.unitPending': {
+    vi: 'đơn vị tạm — chờ chốt',
+    en: 'temporary unit — pending confirmation',
+    zh: '临时单位 — 待确认',
+    th: 'หน่วยชั่วคราว — รอยืนยัน',
+  },
+
+  // Sơ đồ khu vực (2D/3D)
+  'panels.floor.title': {
+    vi: 'Sơ đồ khu vực',
+    en: 'Zone floor plan',
+    zh: '区域平面图',
+    th: 'ผังพื้นที่โซน',
+  },
+  'panels.floor.hintAdd': {
+    vi: 'bấm chỗ trống để thêm máy · kéo chip để di chuyển',
+    en: 'tap empty space to add a device · drag chips to move',
+    zh: '点击空白处添加设备 · 拖动标记移动',
+    th: 'แตะพื้นที่ว่างเพื่อเพิ่มอุปกรณ์ · ลากชิปเพื่อย้าย',
+  },
+  'panels.floor.hintDrag': {
+    vi: 'kéo chip để định vị',
+    en: 'drag chips to position',
+    zh: '拖动标记定位',
+    th: 'ลากชิปเพื่อจัดตำแหน่ง',
+  },
+  'panels.floor.viewOnly': { vi: 'chỉ xem', en: 'view only', zh: '仅查看', th: 'ดูอย่างเดียว' },
+  'panels.floor.changeBg': {
+    vi: 'Đổi nền',
+    en: 'Change background',
+    zh: '更换背景',
+    th: 'เปลี่ยนพื้นหลัง',
+  },
+  'panels.floor.setBg': {
+    vi: 'Đặt ảnh nền',
+    en: 'Set background image',
+    zh: '设置背景图',
+    th: 'ตั้งภาพพื้นหลัง',
+  },
+  'panels.floor.removeBg': {
+    vi: 'Gỡ nền',
+    en: 'Remove background',
+    zh: '移除背景',
+    th: 'ลบพื้นหลัง',
+  },
+  'panels.floor.savePlan': {
+    vi: 'Lưu sơ đồ',
+    en: 'Save floor plan',
+    zh: '保存平面图',
+    th: 'บันทึกผังพื้นที่',
+  },
+  'panels.floor.bgSet': {
+    vi: 'Đã đặt ảnh nền sơ đồ',
+    en: 'Floor plan background set',
+    zh: '已设置平面图背景',
+    th: 'ตั้งภาพพื้นหลังผังพื้นที่แล้ว',
+  },
+  'panels.floor.bgSetFail': {
+    vi: 'Đặt ảnh nền thất bại (ảnh quá lớn?)',
+    en: 'Failed to set background (image too large?)',
+    zh: '设置背景失败（图片过大？）',
+    th: 'ตั้งภาพพื้นหลังไม่สำเร็จ (ภาพใหญ่เกินไป?)',
+  },
+  'panels.floor.bgRemoved': {
+    vi: 'Đã gỡ ảnh nền',
+    en: 'Background removed',
+    zh: '已移除背景',
+    th: 'ลบภาพพื้นหลังแล้ว',
+  },
+  'panels.floor.bgRemoveFail': {
+    vi: 'Gỡ ảnh nền thất bại',
+    en: 'Failed to remove background',
+    zh: '移除背景失败',
+    th: 'ลบภาพพื้นหลังไม่สำเร็จ',
+  },
+  'panels.floor.savedPositions': {
+    vi: 'Đã lưu vị trí {count} thiết bị',
+    en: 'Saved positions of {count} devices',
+    zh: '已保存 {count} 个设备的位置',
+    th: 'บันทึกตำแหน่งของอุปกรณ์ {count} เครื่องแล้ว',
+  },
+  'panels.floor.saveFail': {
+    vi: 'Lưu sơ đồ thất bại',
+    en: 'Failed to save floor plan',
+    zh: '保存平面图失败',
+    th: 'บันทึกผังพื้นที่ไม่สำเร็จ',
+  },
+  'panels.floor.emptyAddHint': {
+    vi: 'Bấm vào một chỗ bất kỳ trên sơ đồ để thêm máy tại vị trí đó.',
+    en: 'Tap anywhere on the floor plan to add a device at that position.',
+    zh: '点击平面图上任意位置即可在该位置添加设备。',
+    th: 'แตะตำแหน่งใดก็ได้บนผังพื้นที่เพื่อเพิ่มอุปกรณ์ที่ตำแหน่งนั้น',
+  },
+  'panels.floor.emptyNoDevice': {
+    vi: 'Chưa có thiết bị nào trên sơ đồ.',
+    en: 'No devices on the floor plan yet.',
+    zh: '平面图上还没有设备。',
+    th: 'ยังไม่มีอุปกรณ์บนผังพื้นที่',
+  },
+  'panels.floor.chipTitle': {
+    vi: '{name} — bấm để xem chi tiết',
+    en: '{name} — tap to view details',
+    zh: '{name} — 点击查看详情',
+    th: '{name} — แตะเพื่อดูรายละเอียด',
+  },
+  'panels.floor.hintTapCell': {
+    vi: 'bấm 1 ô để xem chi tiết',
+    en: 'tap a cell to view details',
+    zh: '点击单元格查看详情',
+    th: 'แตะช่องเพื่อดูรายละเอียด',
+  },
+  'panels.floor.overThreshold': {
+    vi: 'Vượt ngưỡng',
+    en: 'Over threshold',
+    zh: '超过阈值',
+    th: 'เกินเกณฑ์',
+  },
+  'panels.floor.lostConn': { vi: 'Mất KN', en: 'Disconnected', zh: '失去连接', th: 'ขาดการเชื่อมต่อ' },
+  // Chữ trạng thái cảm biến trên sơ đồ (khớp S_TEXT của floor3d): offline/ok/warn/danger
+  'panels.floorSensor.offline': {
+    vi: 'Chưa kết nối',
+    en: 'Not connected',
+    zh: '未连接',
+    th: 'ยังไม่เชื่อมต่อ',
+  },
+  'panels.floorSensor.ok': { vi: 'Bình thường', en: 'Normal', zh: '正常', th: 'ปกติ' },
+  'panels.floorSensor.warn': { vi: 'Cảnh báo', en: 'Warning', zh: '警告', th: 'เฝ้าระวัง' },
+  'panels.floorSensor.danger': {
+    vi: 'Vượt ngưỡng',
+    en: 'Over threshold',
+    zh: '超过阈值',
+    th: 'เกินเกณฑ์',
+  },
+  'panels.floor.emptyTitle': {
+    vi: 'Chưa có thiết bị nào trên sơ đồ',
+    en: 'No devices on the floor plan',
+    zh: '平面图上还没有设备',
+    th: 'ยังไม่มีอุปกรณ์บนผังพื้นที่',
+  },
+  'panels.floor.emptyDesc': {
+    vi: 'Chuyển sang chế độ Sửa để thêm/đặt vị trí, hoặc chờ thiết bị gửi dữ liệu.',
+    en: 'Switch to Edit mode to add/position devices, or wait for devices to send data.',
+    zh: '切换到编辑模式以添加/定位设备，或等待设备发送数据。',
+    th: 'สลับไปโหมดแก้ไขเพื่อเพิ่ม/จัดตำแหน่งอุปกรณ์ หรือรอให้อุปกรณ์ส่งข้อมูล',
+  },
+  'panels.floor.view3d': { vi: 'Xem 3D', en: 'View 3D', zh: '3D 视图', th: 'ดูแบบ 3D' },
+  'panels.floor.editMode': { vi: 'Sửa', en: 'Edit', zh: '编辑', th: 'แก้ไข' },
+  'panels.floor.legend1': { vi: 'Mỗi ô', en: 'Each cell', zh: '每个单元格', th: 'แต่ละช่อง' },
+  'panels.floor.legend2': {
+    vi: 'là 1 FFU, mỗi chip là 1 cảm biến — tô màu realtime. Bấm để mở trang chi tiết. Vị trí lấy từ chế độ',
+    en: 'is an FFU, each chip is a sensor — colored in realtime. Tap to open the detail page. Positions are taken from the',
+    zh: '为一个风机过滤单元，每个标记为一个传感器 — 实时着色。点击打开详情页。位置来自',
+    th: 'คือ FFU หนึ่งตัว แต่ละชิปคือเซนเซอร์หนึ่งตัว — ลงสีแบบเรียลไทม์ แตะเพื่อเปิดหน้ารายละเอียด ตำแหน่งมาจากโหมด',
+  },
+  'panels.floor.legend3': {
+    vi: '(kéo-thả để đặt lại).',
+    en: 'mode (drag-drop to reposition).',
+    zh: '模式（拖放以重新定位）。',
+    th: '(ลากวางเพื่อจัดตำแหน่งใหม่)',
+  },
+
+  // Ngưỡng cảnh báo trong gateway
+  'panels.thr.title': {
+    vi: 'Ngưỡng cảnh báo',
+    en: 'Alarm thresholds',
+    zh: '报警阈值',
+    th: 'ค่าเกณฑ์สัญญาณเตือน',
+  },
+  'panels.thr.noPermTitle': {
+    vi: 'Bạn không có quyền cấu hình ngưỡng (settings.manage)',
+    en: 'You do not have permission to configure thresholds (settings.manage)',
+    zh: '您无权配置阈值 (settings.manage)',
+    th: 'คุณไม่มีสิทธิ์ตั้งค่าเกณฑ์ (settings.manage)',
+  },
+  'panels.thr.noPermDesc': {
+    vi: 'Liên hệ quản trị viên để được cấp quyền chỉnh ngưỡng cảnh báo.',
+    en: 'Contact an administrator to request permission to edit alarm thresholds.',
+    zh: '请联系管理员申请编辑报警阈值的权限。',
+    th: 'ติดต่อผู้ดูแลระบบเพื่อขอสิทธิ์แก้ไขค่าเกณฑ์สัญญาณเตือน',
+  },
+  'panels.thr.noZoneTitle': {
+    vi: 'Hãy gán KHU VỰC cho gateway trước khi đặt ngưỡng (Sửa gateway → chọn khu vực)',
+    en: 'Assign a ZONE to the gateway before setting thresholds (Edit gateway → choose zone)',
+    zh: '设置阈值前请先为网关分配区域（编辑网关 → 选择区域）',
+    th: 'โปรดกำหนดโซนให้เกตเวย์ก่อนตั้งค่าเกณฑ์ (แก้ไขเกตเวย์ → เลือกโซน)',
+  },
+  'panels.thr.noZoneDesc': {
+    vi: 'Ngưỡng cảnh báo được lưu theo khu vực — gateway cần thuộc một khu vực cụ thể.',
+    en: 'Alarm thresholds are saved per zone — the gateway must belong to a specific zone.',
+    zh: '报警阈值按区域保存 — 网关必须属于某个具体区域。',
+    th: 'ค่าเกณฑ์สัญญาณเตือนบันทึกตามโซน — เกตเวย์ต้องอยู่ในโซนใดโซนหนึ่ง',
+  },
+  'panels.thr.hint': {
+    vi: 'Ngưỡng áp theo KHU VỰC của gateway — dùng chung cho các thiết bị cùng khu vực.',
+    en: 'Thresholds apply per the gateway zone — shared across devices in the same zone.',
+    zh: '阈值按网关所属区域应用 — 同一区域内的设备共用。',
+    th: 'ค่าเกณฑ์ใช้ตามโซนของเกตเวย์ — ใช้ร่วมกันสำหรับอุปกรณ์ในโซนเดียวกัน',
+  },
+
+  // Lịch sử cảm biến (biểu đồ + xuất báo cáo)
+  'panels.hist.title': {
+    vi: 'Lịch sử cảm biến',
+    en: 'Sensor history',
+    zh: '传感器历史',
+    th: 'ประวัติเซนเซอร์',
+  },
+  'panels.hist.reportTitle': {
+    vi: 'BÁO CÁO LỊCH SỬ',
+    en: 'HISTORY REPORT',
+    zh: '历史报告',
+    th: 'รายงานประวัติ',
+  },
+  'panels.hist.infoSensorType': {
+    vi: 'Loại cảm biến',
+    en: 'Sensor type',
+    zh: '传感器类型',
+    th: 'ประเภทเซนเซอร์',
+  },
+  'panels.hist.infoRange': {
+    vi: 'Khoảng thời gian',
+    en: 'Time range',
+    zh: '时间范围',
+    th: 'ช่วงเวลา',
+  },
+  'panels.hist.infoRows': {
+    vi: 'Số dòng dữ liệu',
+    en: 'Number of data rows',
+    zh: '数据行数',
+    th: 'จำนวนแถวข้อมูล',
+  },
+  'panels.hist.allNMachines': {
+    vi: 'Tất cả ({count} máy)',
+    en: 'All ({count} devices)',
+    zh: '全部（{count} 台设备）',
+    th: 'ทั้งหมด ({count} เครื่อง)',
+  },
+  'panels.hist.allDevicesOption': {
+    vi: 'Tất cả máy ({count})',
+    en: 'All devices ({count})',
+    zh: '全部设备（{count}）',
+    th: 'อุปกรณ์ทั้งหมด ({count})',
+  },
+  'panels.hist.colP03': {
+    vi: '0.3 µm (hạt/m³)',
+    en: '0.3 µm (particles/m³)',
+    zh: '0.3 µm (颗/m³)',
+    th: '0.3 µm (อนุภาค/m³)',
+  },
+  'panels.hist.deviceLabel': { vi: 'Máy đo', en: 'Device', zh: '设备', th: 'อุปกรณ์' },
+  'panels.hist.selectDevice': {
+    vi: 'Chọn máy',
+    en: 'Select a device',
+    zh: '选择设备',
+    th: 'เลือกอุปกรณ์',
+  },
+  'panels.hist.fromPlaceholder': {
+    vi: 'Từ ngày giờ',
+    en: 'From date-time',
+    zh: '起始日期时间',
+    th: 'จากวันที่-เวลา',
+  },
+  'panels.hist.toPlaceholder': {
+    vi: 'Đến ngày giờ',
+    en: 'To date-time',
+    zh: '结束日期时间',
+    th: 'ถึงวันที่-เวลา',
+  },
+  'panels.hist.clearFilter': {
+    vi: 'Xóa bộ lọc',
+    en: 'Clear filter',
+    zh: '清除筛选',
+    th: 'ล้างตัวกรอง',
+  },
+  'panels.hist.resetFilterTip': {
+    vi: 'Đưa bộ lọc về mặc định',
+    en: 'Reset filters to default',
+    zh: '将筛选重置为默认',
+    th: 'รีเซ็ตตัวกรองเป็นค่าเริ่มต้น',
+  },
+  'panels.hist.exportLabel': { vi: 'Xuất:', en: 'Export:', zh: '导出：', th: 'ส่งออก:' },
+  'panels.hist.exporting': {
+    vi: 'Đang xuất…',
+    en: 'Exporting…',
+    zh: '导出中…',
+    th: 'กำลังส่งออก…',
+  },
+  'panels.hist.mergeAllHint': {
+    vi: '· gộp tất cả {count} máy theo khoảng đã chọn',
+    en: '· merges all {count} devices over the selected range',
+    zh: '· 按所选范围合并全部 {count} 台设备',
+    th: '· รวมทั้ง {count} เครื่องตามช่วงที่เลือก',
+  },
+  'panels.hist.emptyPickTitle': {
+    vi: 'Chọn máy để xem lịch sử',
+    en: 'Select a device to view history',
+    zh: '选择设备以查看历史',
+    th: 'เลือกอุปกรณ์เพื่อดูประวัติ',
+  },
+  'panels.hist.emptyPickDesc': {
+    vi: 'Chọn máy đo (hoặc Tất cả máy) và khoảng thời gian ở trên.',
+    en: 'Select a device (or All devices) and a time range above.',
+    zh: '在上方选择设备（或全部设备）和时间范围。',
+    th: 'เลือกอุปกรณ์ (หรืออุปกรณ์ทั้งหมด) และช่วงเวลาด้านบน',
+  },
+  'panels.hist.loadingDesc': {
+    vi: 'Đang lấy dữ liệu các máy.',
+    en: 'Fetching data from devices.',
+    zh: '正在获取设备数据。',
+    th: 'กำลังดึงข้อมูลจากอุปกรณ์',
+  },
+  'panels.hist.noDataDesc': {
+    vi: 'Không có số liệu trong khoảng đã chọn.',
+    en: 'No data in the selected range.',
+    zh: '所选范围内没有数据。',
+    th: 'ไม่มีข้อมูลในช่วงที่เลือก',
+  },
+  'panels.hist.mergedAvg': {
+    vi: '{count} máy · gộp trung bình',
+    en: '{count} devices · averaged',
+    zh: '{count} 台设备 · 平均合并',
+    th: '{count} เครื่อง · รวมค่าเฉลี่ย',
+  },
+  'panels.hist.logScale': { vi: 'thang log', en: 'log scale', zh: '对数刻度', th: 'สเกลลอการิทึม' },
+  'panels.hist.dataPoints': {
+    vi: '{count} điểm dữ liệu',
+    en: '{count} data points',
+    zh: '{count} 个数据点',
+    th: '{count} จุดข้อมูล',
+  },
+  'panels.hist.noDataRange': {
+    vi: 'Không có dữ liệu trong khoảng đã chọn',
+    en: 'No data in the selected range',
+    zh: '所选范围内没有数据',
+    th: 'ไม่มีข้อมูลในช่วงที่เลือก',
+  },
+  'panels.hist.exported': {
+    vi: 'Đã xuất báo cáo',
+    en: 'Report exported',
+    zh: '已导出报告',
+    th: 'ส่งออกรายงานแล้ว',
+  },
+  'panels.hist.exportFail': {
+    vi: 'Xuất báo cáo thất bại',
+    en: 'Failed to export report',
+    zh: '导出报告失败',
+    th: 'ส่งออกรายงานไม่สำเร็จ',
+  },
+  'panels.hist.p1m': { vi: '1 phút', en: '1 min', zh: '1 分钟', th: '1 นาที' },
+  'panels.hist.p5m': { vi: '5 phút', en: '5 min', zh: '5 分钟', th: '5 นาที' },
+  'panels.hist.p15m': { vi: '15 phút', en: '15 min', zh: '15 分钟', th: '15 นาที' },
+  'panels.hist.p30m': { vi: '30 phút', en: '30 min', zh: '30 分钟', th: '30 นาที' },
+  'panels.hist.p1h': { vi: '1 giờ', en: '1 hour', zh: '1 小时', th: '1 ชั่วโมง' },
+  'panels.hist.p6h': { vi: '6 giờ', en: '6 hours', zh: '6 小时', th: '6 ชั่วโมง' },
+  'panels.hist.p24h': { vi: '24 giờ', en: '24 hours', zh: '24 小时', th: '24 ชั่วโมง' },
+} satisfies Dict;

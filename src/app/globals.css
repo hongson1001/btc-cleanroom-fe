@@ -1,0 +1,399 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =========================================================================
+   HỆ TOKEN NGỮ NGHĨA — 2 tông: MẶC ĐỊNH SÁNG (:root) + TỐI (.dark).
+   Giá trị là kênh HSL thô ("H S% L%") để Tailwind chèn alpha qua <alpha-value>
+   → mọi class bg-panel/60, ring-accent/30, border-edge… vừa flip theme vừa giữ alpha.
+   ========================================================================= */
+:root {
+  color-scheme: light;
+
+  /* surfaces + text (custom BCT) */
+  --bg: 205 60% 97%; /* nền trang: trắng ngả xanh (cảm giác phòng sạch) */
+  --panel: 0 0% 100%; /* thẻ/panel: trắng */
+  --panel2: 210 45% 98%; /* lớp lồng/popover: trắng ngà */
+  --edge: 200 24% 87%; /* viền mảnh, ngả bạc hà nhẹ */
+  --accent: 174 84% 30%; /* TEAL đậm #0d9488 (BCT — phòng sạch/vô trùng) */
+
+  /* trạng thái: giữ XANH LÁ/vàng/đỏ chuẩn, KHÁC teal để không lẫn với màu nhấn */
+  --ok: 142 71% 38%;
+  --warn: 32 92% 44%;
+  --danger: 0 78% 52%;
+
+  /* ===== token shadcn/ui — bản SÁNG ===== */
+  --background: 205 60% 97%;
+  --foreground: 215 39% 17%; /* slate-800 */
+  --card: 0 0% 100%;
+  --card-foreground: 215 39% 17%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 215 39% 17%;
+  --primary: 174 84% 30%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 190 30% 94%;
+  --secondary-foreground: 195 39% 22%;
+  --muted: 190 28% 94%;
+  --muted-foreground: 200 14% 40%; /* xám ngả xanh nhẹ */
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 78% 52%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 200 24% 87%;
+  --input: 200 24% 87%;
+  --ring: 174 84% 30%;
+  --radius: 0.5rem;
+
+  /* ===== biến hiệu ứng kính (light: thẻ trắng + bóng mềm) ===== */
+  --glass-from: rgba(255, 255, 255, 0.92);
+  --glass-mid: rgba(244, 251, 249, 0.72);
+  --glass-to: rgba(228, 245, 241, 0.6);
+  --glass-inset: rgba(255, 255, 255, 0.95);
+  --glass-shadow1: rgba(12, 60, 55, 0.1);
+  --glass-shadow2: rgba(12, 60, 55, 0.06);
+  --glass-border1: rgba(13, 148, 136, 0.4);
+  --glass-border2: rgba(16, 185, 129, 0.3);
+  --glass-blur: 8px;
+  --glass-sat: 120%;
+  --accent-rgb: 13, 148, 136; /* teal-600 — dùng cho glow/ripple theo tông */
+  --sheen: rgba(255, 255, 255, 0.55);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --bg: 197 58% 7%; /* #071c22 — navy ngả teal (khác #061325 của INSTI) */
+  --panel: 194 46% 12%; /* ~#0e2830 */
+  --panel2: 194 48% 15%; /* ~#123640 */
+  --edge: 191 40% 24%; /* ~#254e57 */
+  --accent: 172 66% 50%; /* TEAL sáng #2dd4bf */
+
+  --ok: 142 71% 45%;
+  --warn: 38 92% 50%;
+  --danger: 0 84% 60%;
+
+  --background: 197 58% 7%;
+  --foreground: 180 25% 95%;
+  --card: 194 46% 12%;
+  --card-foreground: 180 25% 95%;
+  --popover: 194 48% 15%;
+  --popover-foreground: 180 25% 95%;
+  --primary: 172 66% 50%;
+  --primary-foreground: 195 60% 8%;
+  --secondary: 191 40% 24%;
+  --secondary-foreground: 180 25% 95%;
+  --muted: 194 40% 17%;
+  --muted-foreground: 185 18% 70%;
+  --accent-foreground: 195 60% 8%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 180 25% 96%;
+  --border: 191 40% 24%;
+  --input: 191 40% 24%;
+  --ring: 172 66% 50%;
+
+  --glass-from: rgba(255, 255, 255, 0.07);
+  --glass-mid: rgba(255, 255, 255, 0.016);
+  --glass-to: rgba(7, 28, 34, 0.34);
+  --glass-inset: rgba(255, 255, 255, 0.09);
+  --glass-shadow1: rgba(0, 0, 0, 0.85);
+  --glass-shadow2: rgba(0, 0, 0, 0.6);
+  --glass-border1: rgba(45, 212, 191, 0.55);
+  --glass-border2: rgba(16, 185, 129, 0.42);
+  --glass-blur: 14px;
+  --glass-sat: 150%;
+  --accent-rgb: 45, 212, 191;
+  --sheen: rgba(255, 255, 255, 0.1);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  :root {
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+  .dark {
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  @apply bg-bg text-foreground antialiased;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+/* Nền SÁNG: quầng teal→emerald rất mờ, sạch sẽ, thoáng (bạc hà). */
+body {
+  background-image:
+    radial-gradient(
+      1200px 600px at 82% -10%,
+      rgba(13, 148, 136, 0.1),
+      transparent
+    ),
+    radial-gradient(900px 520px at 0% 108%, rgba(16, 185, 129, 0.07), transparent),
+    radial-gradient(700px 700px at 50% 40%, rgba(45, 212, 191, 0.05), transparent);
+  background-attachment: fixed;
+}
+
+/* Nền TỐI: quầng teal đậm hơn (navy-teal). */
+.dark body {
+  background-image:
+    radial-gradient(
+      1200px 600px at 80% -10%,
+      rgba(45, 212, 191, 0.15),
+      transparent
+    ),
+    radial-gradient(900px 500px at 0% 110%, rgba(16, 185, 129, 0.1), transparent),
+    radial-gradient(700px 700px at 50% 50%, rgba(20, 184, 166, 0.06), transparent);
+}
+
+/* ===== PREMIUM: glass + glow + depth — theme-aware qua biến --glass-* ===== */
+@layer components {
+  /* Panel kính: gradient mờ + ánh mép trên + bóng sâu + viền gradient accent. */
+  .glass-panel {
+    position: relative;
+    isolation: isolate;
+    background-image: linear-gradient(
+      180deg,
+      var(--glass-from),
+      var(--glass-mid) 34%,
+      var(--glass-to)
+    );
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-inset),
+      0 26px 56px -28px var(--glass-shadow1),
+      0 3px 14px -6px var(--glass-shadow2);
+  }
+  /* Viền gradient accent mảnh quanh panel — chỉ vẽ phần viền nhờ mask. */
+  .glass-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      130deg,
+      var(--glass-border1),
+      transparent 32%,
+      transparent 64%,
+      var(--glass-border2)
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0.65;
+    pointer-events: none;
+    z-index: -1;
+  }
+  /* Thẻ kính (máy đo): nền kính + bóng; hover → viền sáng + quầng accent + nâng nổi. */
+  .glass-card {
+    position: relative;
+    background-image: linear-gradient(
+      158deg,
+      var(--glass-from),
+      var(--glass-mid) 42%,
+      var(--glass-to)
+    );
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-inset),
+      0 16px 34px -24px var(--glass-shadow1);
+    transition:
+      box-shadow 0.25s ease,
+      border-color 0.25s ease;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .glass-card:hover {
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-inset),
+      0 0 0 1px rgba(var(--accent-rgb), 0.38),
+      0 30px 56px -22px var(--glass-shadow1),
+      0 0 38px -4px rgba(var(--accent-rgb), 0.4);
+  }
+  /* Vệt sáng chạy theo con trỏ trên thẻ (background đặt bằng JS qua onMove). */
+  .glass-glare {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+  /* Quầng sáng accent (nút/tab/mục đang chọn). */
+  .glow-accent {
+    box-shadow:
+      0 0 0 1px rgba(var(--accent-rgb), 0.45),
+      0 0 26px -3px rgba(var(--accent-rgb), 0.55);
+  }
+  /* Số liệu lớn phát sáng nhẹ (KPI, donut center) — chỉ ở tông TỐI. */
+  .glow-text {
+    text-shadow: none;
+  }
+  .dark .glow-text {
+    text-shadow:
+      0 0 18px rgba(45, 212, 191, 0.55),
+      0 0 4px rgba(45, 212, 191, 0.4);
+  }
+}
+
+/* ===== Thẻ KPI: nền kính + ánh mép + vệt sáng quét khi hover ===== */
+.kpi-card {
+  background-image: linear-gradient(
+    160deg,
+    var(--glass-from),
+    var(--glass-mid) 46%,
+    var(--glass-to)
+  );
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-inset),
+    0 14px 30px -22px var(--glass-shadow1);
+  transition:
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+.kpi-card:hover {
+  border-color: rgba(var(--accent-rgb), 0.4);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-inset),
+    0 24px 42px -22px var(--glass-shadow1),
+    0 0 30px -8px rgba(var(--accent-rgb), 0.4);
+}
+.kpi-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    var(--sheen) 48%,
+    transparent 64%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.7s ease;
+}
+.kpi-card:hover .kpi-sheen {
+  transform: translateX(130%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi-sheen {
+    display: none;
+  }
+}
+
+/* ===== Ô kính tĩnh (thẻ khu vực, thẻ biểu đồ nhỏ): chiều sâu nhẹ ===== */
+.glass-tile {
+  background-image: linear-gradient(
+    160deg,
+    var(--glass-from),
+    var(--glass-mid) 46%,
+    var(--glass-to)
+  );
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-inset),
+    0 12px 26px -22px var(--glass-shadow1);
+}
+
+/* ===== Bảng dữ liệu: hàng sáng nhẹ + thanh accent bên trái khi rê chuột ===== */
+.data-table tbody tr {
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.data-table tbody tr:hover {
+  background-color: rgba(var(--accent-rgb), 0.07);
+  box-shadow: inset 2px 0 0 0 rgba(var(--accent-rgb), 0.65);
+}
+
+/* ===== Hiệu ứng CLICK toàn cục (ripple gợn sóng tại con trỏ) ===== */
+.clickfx-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 9999;
+}
+.clickfx-spark {
+  position: fixed;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(var(--accent-rgb), 0.55),
+    rgba(var(--accent-rgb), 0.16) 45%,
+    transparent 70%
+  );
+  box-shadow: 0 0 14px 2px rgba(var(--accent-rgb), 0.5);
+  will-change: transform, opacity;
+  animation: clickfx 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+@keyframes clickfx {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(7);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clickfx-spark {
+    animation: none;
+    display: none;
+  }
+}
+
+/* ===== IN (Report Graph): ẩn header/nav app + hiệu ứng, chỉ in nội dung báo cáo ===== */
+@media print {
+  header {
+    display: none !important;
+  }
+  main {
+    overflow: visible !important;
+    height: auto !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  .clickfx-layer,
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* thin scrollbar for the device list */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  @apply bg-edge rounded-full;
+}
