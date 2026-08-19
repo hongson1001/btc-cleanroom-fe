@@ -2,7 +2,7 @@
  * Sơ đồ vị trí đo (mặt bằng phòng sạch) — DỰNG TẠM theo ảnh khách gửi (2026-06-25).
  * Toạ độ tính theo % của khung tỉ lệ ~960×490. `id` = SERIAL cảm biến (S:xxxx) =
  * device id để tra trạng thái realtime; khi cảm biến thật đẩy MQTT đúng id này → sáng.
- * ⚠️ Vị trí là tương đối/ước lượng theo ảnh — tinh chỉnh khi có bản vẽ CAD chính xác.
+ * LƯU Ý: Vị trí là tương đối/ước lượng theo ảnh — tinh chỉnh khi có bản vẽ CAD chính xác.
  */
 
 export interface FloorRoom {

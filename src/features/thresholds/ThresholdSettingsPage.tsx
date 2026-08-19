@@ -10,6 +10,7 @@ import { useGetOrgTreeQuery } from '@/features/org/store/orgApi';
 import { zoneInfoMap } from '@/features/org/zoneOptions';
 import { useT } from '@/i18n/I18nProvider';
 import ThresholdEditor from './components/ThresholdEditor';
+import { SamplingIntervalPanel } from './components/SamplingIntervalPanel';
 
 /**
  * Trang CẤU HÌNH NGƯỠNG theo khu vực (Điều 2 HĐ — "theo ngưỡng cài đặt").
@@ -77,6 +78,11 @@ export default function ThresholdSettingsPage() {
             />
           ) : null}
         </Panel>
+      </motion.div>
+
+      {/* Chu kỳ LƯU mẫu tầng thu thập (URS 7.2.6) — toàn hệ, không theo khu vực. */}
+      <motion.div variants={fadeUp}>
+        <SamplingIntervalPanel />
       </motion.div>
     </motion.div>
   );

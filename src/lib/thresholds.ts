@@ -1,10 +1,10 @@
 // Ngưỡng cảnh báo theo kích thước hạt (hạt/m³).
-// ⚠️ Giá trị TẠM (placeholder) cho demo — cần chỉnh theo class phòng sạch thực tế
+// LƯU Ý: Giá trị TẠM (placeholder) cho demo — cần chỉnh theo class phòng sạch thực tế
 // (ISO 14644 / GMP) khi chốt với khách. Đặt CAO hơn dải vận hành bình thường để
 // hoạt động ổn định = "ok" (xanh), chỉ vượt khi thực sự bất thường.
 // Ngưỡng "trên" cho hạt bụi (hạt/m³) — vượt = xấu. Giá trị 0.5µm/5.0µm lấy theo dashboard
 // 1K GỐC (千级): 0.5µm cảnh báo 30.000 / giới hạn 35.200; 5.0µm 250 / 293.
-// ⚠️ p03/p10 giữ cho SPC (placeholder); chốt theo class phòng thật (ISO 14644/GMP) khi nghiệm thu.
+// LƯU Ý: p03/p10 giữ cho SPC (placeholder); chốt theo class phòng thật (ISO 14644/GMP) khi nghiệm thu.
 export const THRESHOLDS = {
   p03: { warn: 600_000, danger: 1_000_000 },
   p05: { warn: 30_000, danger: 35_200 }, // 0.5 µm (số thật bản gốc)

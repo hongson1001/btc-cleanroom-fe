@@ -16,6 +16,11 @@ import {
   useGetHistoryQuery,
   particleApi,
 } from '@/features/particle/store/particleApi';
+import {
+  useGetPressureDevicesQuery,
+  useGetPressureHistoryQuery,
+  gatewayApi,
+} from '@/features/gateway/store/gatewayApi';
 import type { HistoryPoint } from '@/features/particle/types';
 import {
   TrendChart,
@@ -41,6 +46,7 @@ import { useAppDispatch } from '@/store/hooks';
 import { deviceLabel } from '@/lib/device';
 import { cn } from '@/lib/utils';
 import { useT, type TFunc } from '@/i18n/I18nProvider';
+import { StatsStrip, ExportBtn } from './HistoryParts';
 import {
   exportTableXlsx,
   exportTablePdf,
@@ -55,7 +61,12 @@ import {
 
 const ALL = '__all__';
 
-const SERIES: TrendSeriesDef<HistoryPoint>[] = [
+/** Loại dữ liệu của trang: máy đếm hạt (mặc định) | cảm biến chênh áp (YC khách, khối H). */
+type HistKind = 'particle' | 'pressure';
+/** Hàng dữ liệu hợp nhất 2 loại — chênh áp chỉ có `ps`, các trường hạt để undefined. */
+type HistRow = HistoryPoint & { ps?: number | null };
+
+const SERIES: TrendSeriesDef<HistRow>[] = [
   { key: 'p03', name: '0.3 µm', color: '#38bdf8' },
   { key: 'p05', name: '0.5 µm', color: '#22d3ee' },
   { key: 'p10', name: '1.0 µm', color: '#a78bfa' },
@@ -80,8 +91,14 @@ const SERIES: TrendSeriesDef<HistoryPoint>[] = [
     dashed: true,
   },
 ];
+/** Chuỗi CHÊNH ÁP (thang tuyến tính — giá trị Pa nhỏ, có thể âm). */
+const PS_SERIES: TrendSeriesDef<HistRow>[] = [
+  { key: 'ps', name: 'Chênh áp', color: '#2dd4bf', unit: 'Pa' },
+];
+
 /** Mọi trường số cần gộp trung bình (5 cỡ hạt + nhiệt/ẩm) — dùng cho gộp mẫu & "Tất cả máy". */
 const HISTORY_KEYS = SERIES.map((s) => s.key as string);
+const PS_KEYS = PS_SERIES.map((s) => s.key as string);
 
 // Khoảng lấy mẫu khi vẽ/xuất: gộp trung bình theo bước cố định (0 = giữ nguyên thô).
 // Khách yêu cầu tự chọn 30s/1'/5'… để báo cáo gọn thay vì mỗi mẫu ~5s.
@@ -105,17 +122,27 @@ const PRESETS = [
   { labelKey: 'history.dur24h', minutes: 1440 },
 ];
 
-function columnsFor(withDevice: boolean, t: TFunc): ReportColumn[] {
-  const base: ReportColumn[] = [
-    { ...timeCol(), header: t('common.time') },
-    countCol('p03', t('history.colP03')),
-    countCol('p05', '0.5 µm'),
-    countCol('p10', '1.0 µm'),
-    countCol('p50', '5.0 µm'),
-    countCol('p100', '10 µm'),
-    decCol('temperature', t('history.colTemp')),
-    decCol('humidity', t('history.colHumidity')),
-  ];
+function columnsFor(
+  kind: HistKind,
+  withDevice: boolean,
+  t: TFunc,
+): ReportColumn[] {
+  const base: ReportColumn[] =
+    kind === 'pressure'
+      ? [
+          { ...timeCol(), header: t('common.time') },
+          decCol('ps', t('history.colPs')),
+        ]
+      : [
+          { ...timeCol(), header: t('common.time') },
+          countCol('p03', t('history.colP03')),
+          countCol('p05', '0.5 µm'),
+          countCol('p10', '1.0 µm'),
+          countCol('p50', '5.0 µm'),
+          countCol('p100', '10 µm'),
+          decCol('temperature', t('history.colTemp')),
+          decCol('humidity', t('history.colHumidity')),
+        ];
   return withDevice
     ? [
         base[0],
@@ -128,14 +155,22 @@ function columnsFor(withDevice: boolean, t: TFunc): ReportColumn[] {
 export default function HistoryPage() {
   const t = useT();
   const dispatch = useAppDispatch();
-  const { data: devices = [] } = useGetDevicesQuery();
+  // Loại dữ liệu: đếm hạt | chênh áp (danh sách máy + endpoint + chuỗi vẽ đổi theo).
+  const [kind, setKind] = useState<HistKind>('particle');
+  const { data: particleDevices = [] } = useGetDevicesQuery(undefined, {
+    skip: kind !== 'particle',
+  });
+  const { data: pressureDevices = [] } = useGetPressureDevicesQuery(undefined, {
+    skip: kind !== 'pressure',
+  });
+  const devices = kind === 'particle' ? particleDevices : pressureDevices;
   const [deviceId, setDeviceId] = useState('');
   const [from, setFrom] = useState<Date | undefined>();
   const [to, setTo] = useState<Date | undefined>();
   const [sampleMs, setSampleMs] = useState(0); // 0 = thô (mỗi mẫu)
   const [exporting, setExporting] = useState(false);
   const [perMachine, setPerMachine] = useState<
-    { id: string; label: string; rows: HistoryPoint[] }[] | null
+    { id: string; label: string; rows: HistRow[] }[] | null
   >(null);
   const [loadingAll, setLoadingAll] = useState(false);
   // G2 Report Graph: metric để vẽ đường giới hạn (đỏ/vàng) + tự cuộn dữ liệu (auto-rolling).
@@ -160,15 +195,38 @@ export default function HistoryPage() {
     );
   }, [deviceId, devices]);
 
+  // Đổi loại dữ liệu → chọn lại máy + tắt đường giới hạn cho chênh áp (chưa có ngưỡng mặc định).
+  const switchKind = (k: string) => {
+    const next = (k === 'pressure' ? 'pressure' : 'particle') as HistKind;
+    setKind(next);
+    setDeviceId('');
+    setPerMachine(null);
+    setLimitMetric(next === 'particle' ? 'p05' : 'none');
+  };
+
   const fromISO = from?.toISOString();
   const toISO = to?.toISOString();
   // Khoảng lấy mẫu → GIÂY để BE gộp server-side (time_bucket) → lấy khoảng dài mà ít dòng.
-  const bucketSec = sampleMs ? sampleMs / 1000 : undefined;
+  // Endpoint chênh áp KHÔNG có bucket server-side → gộp client (downsampleByInterval) như cũ.
+  const bucketSec =
+    kind === 'particle' && sampleMs ? sampleMs / 1000 : undefined;
   const single = deviceId !== '' && deviceId !== ALL;
-  const { data: history = [], isFetching } = useGetHistoryQuery(
-    { deviceId, from: fromISO, to: toISO, bucket: bucketSec },
-    { skip: !single },
-  );
+  const { data: particleHistory = [], isFetching: fetchingParticle } =
+    useGetHistoryQuery(
+      { deviceId, from: fromISO, to: toISO, bucket: bucketSec },
+      { skip: !single || kind !== 'particle' },
+    );
+  const { data: pressureHistory = [], isFetching: fetchingPressure } =
+    useGetPressureHistoryQuery(
+      { deviceId, from: fromISO, to: toISO },
+      { skip: !single || kind !== 'pressure' },
+    );
+  const history = (
+    kind === 'particle' ? particleHistory : pressureHistory
+  ) as unknown as HistRow[];
+  const isFetching = kind === 'particle' ? fetchingParticle : fetchingPressure;
+  // Bộ khoá gộp/vẽ theo loại đang chọn.
+  const activeKeys = kind === 'particle' ? HISTORY_KEYS : PS_KEYS;
 
   const applyPreset = (minutes: number) => {
     const now = new Date();
@@ -176,7 +234,7 @@ export default function HistoryPage() {
     setFrom(new Date(now.getTime() - minutes * 60 * 1000));
   };
 
-  // Xóa bộ lọc → về mặc định: máy đầu tiên + 5 phút gần nhất + chỉ số mặc định.
+  // Xóa bộ lọc → về mặc định: máy đầu tiên + 5 phút gần nhất + chỉ số mặc định (giữ loại đang xem).
   const resetFilters = () => {
     const now = new Date();
     setTo(now);
@@ -184,6 +242,7 @@ export default function HistoryPage() {
     setDeviceId(devices[0]?.id ?? '');
     setSampleMs(0);
     setAutoRoll(false);
+    setLimitMetric(kind === 'particle' ? 'p05' : 'none');
   };
 
   // AUTO-ROLLING (URS): giữ CỬA SỔ dài như hiện tại nhưng CUỘN tới hiện tại mỗi 10s.
@@ -202,12 +261,19 @@ export default function HistoryPage() {
   const fetchPerMachine = (ids: string[]) =>
     Promise.all(
       ids.map(async (id) => {
-        const rows: HistoryPoint[] = await dispatch(
-          particleApi.endpoints.getHistory.initiate(
-            { deviceId: id, from: fromISO, to: toISO, bucket: bucketSec },
-            { subscribe: false },
-          ),
-        ).unwrap();
+        const rows = (await (kind === 'particle'
+          ? dispatch(
+              particleApi.endpoints.getHistory.initiate(
+                { deviceId: id, from: fromISO, to: toISO, bucket: bucketSec },
+                { subscribe: false },
+              ),
+            ).unwrap()
+          : dispatch(
+              gatewayApi.endpoints.getPressureHistory.initiate(
+                { deviceId: id, from: fromISO, to: toISO },
+                { subscribe: false },
+              ),
+            ).unwrap())) as unknown as HistRow[];
         const dev = devices.find((d) => d.id === id);
         return { id, label: dev ? deviceLabel(dev) : id, rows };
       }),
@@ -243,29 +309,34 @@ export default function HistoryPage() {
     if (sampleMs && perMachine?.length)
       return downsampleByInterval(
         perMachine.flatMap((m) => m.rows),
-        HISTORY_KEYS,
+        activeKeys,
         sampleMs,
       );
-    return aggregateByTime(perMachine ?? [], HISTORY_KEYS);
-  }, [perMachine, sampleMs]);
+    return aggregateByTime(perMachine ?? [], activeKeys);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [perMachine, sampleMs, kind]);
   const allHasData = allAgg.length > 0;
 
   // 1 máy: áp khoảng lấy mẫu lên chuỗi thô (biểu đồ + số điểm khớp file xuất).
+  // Chênh áp: BE không gộp server-side → bước gộp client này là nơi áp khoảng lấy mẫu.
   const shownHistory = useMemo(
-    () => downsampleByInterval(history, HISTORY_KEYS, sampleMs),
-    [history, sampleMs],
+    () => downsampleByInterval(history, activeKeys, sampleMs),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [history, sampleMs, kind],
   );
-  // Bản đồ tên chuỗi theo ngôn ngữ (nhiệt/ẩm dịch, cỡ hạt giữ nguyên nhãn kỹ thuật).
-  const series = useMemo<TrendSeriesDef<HistoryPoint>[]>(
+  // Bản đồ tên chuỗi theo ngôn ngữ (nhiệt/ẩm/chênh áp dịch, cỡ hạt giữ nhãn kỹ thuật).
+  const series = useMemo<TrendSeriesDef<HistRow>[]>(
     () =>
-      SERIES.map((s) =>
-        s.key === 'temperature'
-          ? { ...s, name: t('common.temperature') }
-          : s.key === 'humidity'
-            ? { ...s, name: t('common.humidity') }
-            : s,
-      ),
-    [t],
+      kind === 'pressure'
+        ? PS_SERIES.map((s) => ({ ...s, name: t('common.pressure') }))
+        : SERIES.map((s) =>
+            s.key === 'temperature'
+              ? { ...s, name: t('common.temperature') }
+              : s.key === 'humidity'
+                ? { ...s, name: t('common.humidity') }
+                : s,
+          ),
+    [t, kind],
   );
   const sampleLabel = t(
     SAMPLE_OPTS.find((o) => o.ms === sampleMs)?.labelKey ?? 'history.sampleRaw',
@@ -277,7 +348,9 @@ export default function HistoryPage() {
     limitLines: LimitLine[] | undefined;
     limitAxis: 0 | 1;
   }>(() => {
-    if (limitMetric === 'none') return { limitLines: undefined, limitAxis: 0 };
+    // Chênh áp: chưa có ngưỡng mặc định (theo khu vực, override-only) → không vẽ đường giới hạn.
+    if (kind === 'pressure' || limitMetric === 'none')
+      return { limitLines: undefined, limitAxis: 0 };
     if (PARTICLE_KEYS.includes(limitMetric)) {
       const th = THRESHOLDS[limitMetric as keyof typeof THRESHOLDS];
       return {
@@ -322,7 +395,11 @@ export default function HistoryPage() {
           sum += v;
           n++;
         }
-        const f = s.yAxisIndex === 1 ? (x: number) => fmtDec(x) : fmt;
+        // Trục phụ (nhiệt/ẩm) + chênh áp = số lẻ; các cỡ hạt = số nguyên.
+        const f =
+          s.yAxisIndex === 1 || s.key === 'ps'
+            ? (x: number) => fmtDec(x)
+            : fmt;
         return {
           name: s.name,
           color: s.color,
@@ -355,7 +432,7 @@ export default function HistoryPage() {
     // Gộp mẫu THEO TỪNG MÁY (giữ cột "Máy" đúng), rồi trộn + sắp theo thời gian.
     return pm
       .flatMap((m) =>
-        downsampleByInterval(m.rows, HISTORY_KEYS, sampleMs).map((r) => ({
+        downsampleByInterval(m.rows, activeKeys, sampleMs).map((r) => ({
           ...r,
           __dev: m.label,
         })),
@@ -369,9 +446,13 @@ export default function HistoryPage() {
     const withDevice = deviceId === ALL;
     const dev = devices.find((d) => d.id === deviceId);
     return {
-      title: t('history.reportTitle'),
-      filename: `LichSu_hat_${withDevice ? 'TatCa' : deviceId}`,
-      sheetName: t('common.particles'),
+      title:
+        kind === 'pressure'
+          ? t('history.reportTitlePressure')
+          : t('history.reportTitle'),
+      filename: `LichSu_${kind === 'pressure' ? 'chenhap' : 'hat'}_${withDevice ? 'TatCa' : deviceId}`,
+      sheetName:
+        kind === 'pressure' ? t('common.pressure') : t('common.particles'),
       info: [
         [
           t('common.machine'),
@@ -385,7 +466,7 @@ export default function HistoryPage() {
         [t('history.sampleInterval'), sampleLabel],
         [t('history.rowCount'), rows.length],
       ],
-      columns: columnsFor(withDevice, t),
+      columns: columnsFor(kind, withDevice, t),
       rows,
     };
   };
@@ -421,12 +502,31 @@ export default function HistoryPage() {
       : selectedName
         ? ` — ${deviceLabel(selectedName)}`
         : '';
+  const pageTitle =
+    kind === 'pressure' ? t('history.titlePressure') : t('history.title');
 
   return (
     <div className="scrollbar-thin h-full overflow-y-auto p-3 sm:p-5">
-      <Panel title={`${t('history.title')}${titleSuffix}`}>
+      <Panel title={`${pageTitle}${titleSuffix}`}>
         {/* Bộ lọc */}
         <div className="mb-3 flex flex-wrap items-end gap-3">
+          {/* Loại dữ liệu: Đếm hạt | Chênh áp (YC khách — trang Lịch sử chung đồng bộ chênh áp) */}
+          <div className="space-y-1.5">
+            <Label className="text-xs text-muted-foreground">
+              {t('history.kindField')}
+            </Label>
+            <Select value={kind} onValueChange={switchKind}>
+              <SelectTrigger className="h-9 w-[140px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="particle">
+                  {t('history.kindParticle')}
+                </SelectItem>
+                <SelectItem value="pressure">{t('common.pressure')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">
               {t('history.counterField')}
@@ -487,28 +587,32 @@ export default function HistoryPage() {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">
-              {t('history.limitLines')}
-            </Label>
-            <Select value={limitMetric} onValueChange={setLimitMetric}>
-              <SelectTrigger className="h-9 w-[130px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">{t('history.limitOff')}</SelectItem>
-                <SelectItem value="p03">0.3 µm</SelectItem>
-                <SelectItem value="p05">0.5 µm</SelectItem>
-                <SelectItem value="p10">1.0 µm</SelectItem>
-                <SelectItem value="p50">5.0 µm</SelectItem>
-                <SelectItem value="p100">10 µm</SelectItem>
-                <SelectItem value="temperature">
-                  {t('common.temperature')}
-                </SelectItem>
-                <SelectItem value="humidity">{t('common.humidity')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {kind === 'particle' && (
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">
+                {t('history.limitLines')}
+              </Label>
+              <Select value={limitMetric} onValueChange={setLimitMetric}>
+                <SelectTrigger className="h-9 w-[130px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">{t('history.limitOff')}</SelectItem>
+                  <SelectItem value="p03">0.3 µm</SelectItem>
+                  <SelectItem value="p05">0.5 µm</SelectItem>
+                  <SelectItem value="p10">1.0 µm</SelectItem>
+                  <SelectItem value="p50">5.0 µm</SelectItem>
+                  <SelectItem value="p100">10 µm</SelectItem>
+                  <SelectItem value="temperature">
+                    {t('common.temperature')}
+                  </SelectItem>
+                  <SelectItem value="humidity">
+                    {t('common.humidity')}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="flex flex-wrap gap-1.5">
             {PRESETS.map((p) => (
               <MotionButton
@@ -629,14 +733,14 @@ export default function HistoryPage() {
           ) : (
             <>
               <div className="mb-2 text-xs text-muted-foreground">
-                {`${t('history.nMachines', { count: devices.length })} · ${t('history.avgBy5Sizes')}${sampleMs ? ` · ${t('history.perSample', { sample: sampleLabel })}` : ''} · ${t('history.logScale')}`}
+                {`${t('history.nMachines', { count: devices.length })} · ${kind === 'pressure' ? t('history.avgPs') : t('history.avgBy5Sizes')}${sampleMs ? ` · ${t('history.perSample', { sample: sampleLabel })}` : ''} · ${kind === 'pressure' ? t('history.linearScale') : t('history.logScale')}`}
               </div>
               <div ref={chartRef}>
                 <TrendChart
                   data={allAgg}
                   series={series}
                   height={420}
-                  logY
+                  logY={kind === 'particle'}
                   limitLines={limitLines}
                   limitAxis={limitAxis}
                 />
@@ -653,14 +757,14 @@ export default function HistoryPage() {
         ) : (
           <>
             <div className="mb-2 text-xs text-muted-foreground">
-              {`${t('history.nPoints', { count: shownHistory.length })}${sampleMs ? ` · ${t('history.avgPerSample', { sample: sampleLabel })}` : ''} · ${t('history.logScale')}`}
+              {`${t('history.nPoints', { count: shownHistory.length })}${sampleMs ? ` · ${t('history.avgPerSample', { sample: sampleLabel })}` : ''} · ${kind === 'pressure' ? t('history.linearScale') : t('history.logScale')}`}
             </div>
             <div ref={chartRef}>
               <TrendChart
                 data={shownHistory}
                 series={series}
                 height={420}
-                logY
+                logY={kind === 'particle'}
                 limitLines={limitLines}
                 limitAxis={limitAxis}
               />
@@ -673,108 +777,3 @@ export default function HistoryPage() {
   );
 }
 
-/** Bảng thống kê Min/Max/TB per chuỗi (URS Report Graph: Min/Max/Average). */
-function StatsStrip({
-  stats,
-  t,
-}: {
-  stats: {
-    name: string;
-    color: string;
-    n: number;
-    min: string;
-    max: string;
-    avg: string;
-  }[];
-  t: TFunc;
-}) {
-  if (!stats.some((s) => s.n > 0)) return null;
-  return (
-    <div className="mt-3">
-      <p className="mb-1 text-[11px] font-medium text-muted-foreground">
-        {t('history.statTitle')}
-      </p>
-      <div className="overflow-x-auto rounded-lg border border-edge">
-        <table className="w-full text-xs">
-          <thead className="bg-panel2/60 text-muted-foreground">
-            <tr className="text-left">
-              <th className="px-3 py-1.5 font-medium">
-                {t('history.statSeries')}
-              </th>
-              <th className="px-3 py-1.5 text-right font-medium">
-                {t('history.statMin')}
-              </th>
-              <th className="px-3 py-1.5 text-right font-medium">
-                {t('history.statMax')}
-              </th>
-              <th className="px-3 py-1.5 text-right font-medium">
-                {t('history.statAvg')}
-              </th>
-              <th className="px-3 py-1.5 text-right font-medium">
-                {t('history.statSamples')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-edge">
-            {stats.map((s) => (
-              <tr key={s.name}>
-                <td className="px-3 py-1.5">
-                  <span
-                    className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle"
-                    style={{ backgroundColor: s.color }}
-                  />
-                  {s.name}
-                </td>
-                <td className="px-3 py-1.5 text-right font-mono tabular-nums">
-                  {s.min}
-                </td>
-                <td className="px-3 py-1.5 text-right font-mono tabular-nums">
-                  {s.max}
-                </td>
-                <td className="px-3 py-1.5 text-right font-mono font-semibold tabular-nums text-foreground">
-                  {s.avg}
-                </td>
-                <td className="px-3 py-1.5 text-right tabular-nums text-muted-foreground">
-                  {s.n}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-function ExportBtn({
-  onClick,
-  disabled,
-  tone,
-  icon,
-  label,
-}: {
-  onClick: () => void;
-  disabled?: boolean;
-  tone: 'emerald' | 'rose' | 'slate';
-  icon: React.ReactNode;
-  label: string;
-}) {
-  const cls =
-    tone === 'emerald'
-      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
-      : tone === 'rose'
-        ? 'border-rose-500/40 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
-        : 'border-edge bg-panel2/40 text-muted-foreground hover:bg-panel2';
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={cn(
-        'flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors disabled:opacity-40',
-        cls,
-      )}
-    >
-      {icon} {label}
-    </button>
-  );
-}

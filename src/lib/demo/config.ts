@@ -6,7 +6,7 @@
  * lưu localStorage). Dùng để trình bày giao diện + luồng cho khách trên Vercel mà KHÔNG
  * cần dựng NestJS/MQTT/Postgres.
  *
- * ⚠️ DEMO KHÔNG có bảo mật thật — chỉ dùng cho link xem thử. Bản chính thức phải TẮT
+ * LƯU Ý: DEMO KHÔNG có bảo mật thật — chỉ dùng cho link xem thử. Bản chính thức phải TẮT
  * (NEXT_PUBLIC_DEMO=false) và trỏ NEXT_PUBLIC_API_URL về backend thật.
  */
 export const DEMO = process.env.NEXT_PUBLIC_DEMO === 'true';

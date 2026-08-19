@@ -7,7 +7,7 @@ export default function Page() {
   const t = useT();
   return (
     <AppShell
-      title={t('history.title')}
+      title={t('history.pageTitle')}
       requiredPermission="particle.view"
       showBack
     >

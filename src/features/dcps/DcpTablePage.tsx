@@ -4,66 +4,122 @@ import { Search } from 'lucide-react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { LOCALE_BCP47 } from '@/i18n/config';
 import { fmt, fmtDec } from '@/lib/format';
+import { useAuth } from '@/features/auth/useAuth';
 import { useGetDevicesQuery } from '@/features/particle/store/particleApi';
-import { useGetGwParticleLatestQuery } from '@/features/gateway/store/gatewayApi';
-import type { ParticleLatest } from '@/features/gateway/types';
+import {
+  useGetGwParticleLatestQuery,
+  useGetGwPressureLatestQuery,
+  useGetGwThLatestQuery,
+  useGetPressureDevicesQuery,
+  useGetThDevicesQuery,
+} from '@/features/gateway/store/gatewayApi';
 import { EmptyState } from '@/components/common/EmptyState';
 
 /** Cửa sổ coi máy còn "sống" (khớp BE deviceOnlineTtlMs ~15s). */
 const ONLINE_MS = 15_000;
 
-type MetricKey =
-  | 'p03'
-  | 'p05'
-  | 'p10'
-  | 'p50'
-  | 'p100'
-  | 'temperature'
-  | 'humidity';
+interface MetricDef {
+  key: string;
+  label: string;
+  unit: string;
+  dec: boolean;
+}
+interface DcpRow {
+  id: string;
+  name: string;
+  time: string;
+  stale: boolean;
+  value: string;
+  unit: string;
+  desc: string;
+}
+interface DevLike {
+  id: string;
+  name: string;
+  room: string | null;
+  position: string | null;
+}
+type LatestLike = { deviceId: string; time: string } & Record<string, unknown>;
 
 /**
  * Bảng trạng thái DCP (Data Collection Point) — URS slide 26: liệt kê MỌI điểm đo với
  * Tên / Thời điểm / Giá trị / Đơn vị / Mô tả + ô tìm tên. Mỗi "điểm đo" = 1 chỉ số của 1 máy
  * (device × metric) → đúng nghĩa data collection point. Lấy latest tức thời (poll 10s).
+ * Gồm CẢ 3 loại cảm biến (YC khách, khối H): đếm hạt + chênh áp + nhiệt-ẩm độc lập.
  */
 export function DcpTablePage() {
   const { t, locale } = useI18n();
+  const { has } = useAuth();
   const [q, setQ] = useState('');
 
+  // Máy đếm hạt (quyền particle.view — điều kiện vào trang).
   const { data: devices = [] } = useGetDevicesQuery();
   const { data: latest = [] } = useGetGwParticleLatestQuery(undefined, {
     pollingInterval: 10_000,
   });
+  // Cảm biến chênh áp + nhiệt-ẩm ĐỘC LẬP — chỉ tải khi có quyền xem tương ứng.
+  const canPs = has('pressure.view');
+  const canTh = has('th.view');
+  const { data: psDevices = [] } = useGetPressureDevicesQuery(undefined, {
+    skip: !canPs,
+  });
+  const { data: psLatest = [] } = useGetGwPressureLatestQuery(undefined, {
+    pollingInterval: 10_000,
+    skip: !canPs,
+  });
+  const { data: thDevices = [] } = useGetThDevicesQuery(undefined, {
+    skip: !canTh,
+  });
+  const { data: thLatest = [] } = useGetGwThLatestQuery(undefined, {
+    pollingInterval: 10_000,
+    skip: !canTh,
+  });
 
-  const metrics: { key: MetricKey; label: string; unit: string; dec: boolean }[] =
-    useMemo(
-      () => [
-        { key: 'p03', label: '0.3 µm', unit: t('overview.particlesPerM3'), dec: false },
-        { key: 'p05', label: '0.5 µm', unit: t('overview.particlesPerM3'), dec: false },
-        { key: 'p10', label: '1.0 µm', unit: t('overview.particlesPerM3'), dec: false },
-        { key: 'p50', label: '5.0 µm', unit: t('overview.particlesPerM3'), dec: false },
-        { key: 'p100', label: '10 µm', unit: t('overview.particlesPerM3'), dec: false },
-        { key: 'temperature', label: t('common.temperature'), unit: '°C', dec: true },
-        { key: 'humidity', label: t('common.humidity'), unit: '%', dec: true },
-      ],
-      [t],
-    );
+  const particleMetrics: MetricDef[] = useMemo(
+    () => [
+      { key: 'p03', label: '0.3 µm', unit: t('overview.particlesPerM3'), dec: false },
+      { key: 'p05', label: '0.5 µm', unit: t('overview.particlesPerM3'), dec: false },
+      { key: 'p10', label: '1.0 µm', unit: t('overview.particlesPerM3'), dec: false },
+      { key: 'p50', label: '5.0 µm', unit: t('overview.particlesPerM3'), dec: false },
+      { key: 'p100', label: '10 µm', unit: t('overview.particlesPerM3'), dec: false },
+      { key: 'temperature', label: t('common.temperature'), unit: '°C', dec: true },
+      { key: 'humidity', label: t('common.humidity'), unit: '%', dec: true },
+    ],
+    [t],
+  );
+  const psMetrics: MetricDef[] = useMemo(
+    () => [{ key: 'ps', label: t('common.pressure'), unit: 'Pa', dec: true }],
+    [t],
+  );
+  const thMetrics: MetricDef[] = useMemo(
+    () => [
+      { key: 'temperature', label: t('common.temperature'), unit: '°C', dec: true },
+      { key: 'humidity', label: t('common.humidity'), unit: '%', dec: true },
+    ],
+    [t],
+  );
 
   const rows = useMemo(() => {
-    const map = new Map<string, ParticleLatest>();
-    latest.forEach((l) => map.set(l.deviceId, l));
     const now = Date.now();
-    return devices.flatMap((d) => {
-      const l = map.get(d.id);
-      if (!l) return [];
-      const desc = [d.room, d.position].filter(Boolean).join(' · ') || '—';
-      const stale = now - new Date(l.time).getTime() > ONLINE_MS;
-      const time = new Date(l.time).toLocaleString(LOCALE_BCP47[locale]);
-      return metrics.flatMap((m) => {
-        const v = l[m.key];
-        if (v == null) return [];
-        return [
-          {
+    const out: DcpRow[] = [];
+    // Cùng 1 khuôn cho mọi loại: (danh sách máy, latest theo máy, bộ chỉ số).
+    const push = (
+      devs: DevLike[],
+      latestArr: LatestLike[],
+      defs: MetricDef[],
+    ) => {
+      const map = new Map<string, LatestLike>();
+      latestArr.forEach((l) => map.set(l.deviceId, l));
+      for (const d of devs) {
+        const l = map.get(d.id);
+        if (!l) continue;
+        const desc = [d.room, d.position].filter(Boolean).join(' · ') || '—';
+        const stale = now - new Date(l.time).getTime() > ONLINE_MS;
+        const time = new Date(l.time).toLocaleString(LOCALE_BCP47[locale]);
+        for (const m of defs) {
+          const v = l[m.key];
+          if (typeof v !== 'number' || !Number.isFinite(v)) continue;
+          out.push({
             id: `${d.id}:${m.key}`,
             name: `${d.name} · ${m.label}`,
             time,
@@ -71,11 +127,28 @@ export function DcpTablePage() {
             value: m.dec ? fmtDec(v) : fmt(v),
             unit: m.unit,
             desc,
-          },
-        ];
-      });
-    });
-  }, [devices, latest, metrics, locale]);
+          });
+        }
+      }
+    };
+    push(devices, latest as unknown as LatestLike[], particleMetrics);
+    if (canPs) push(psDevices, psLatest as unknown as LatestLike[], psMetrics);
+    if (canTh) push(thDevices, thLatest as unknown as LatestLike[], thMetrics);
+    return out;
+  }, [
+    devices,
+    latest,
+    particleMetrics,
+    psDevices,
+    psLatest,
+    psMetrics,
+    thDevices,
+    thLatest,
+    thMetrics,
+    canPs,
+    canTh,
+    locale,
+  ]);
 
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();

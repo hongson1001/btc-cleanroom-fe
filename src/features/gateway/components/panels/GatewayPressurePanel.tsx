@@ -18,7 +18,7 @@ const fmt = (v: number | null | undefined) => (v == null ? '—' : v.toFixed(1))
 
 /**
  * Panel CHÊNH ÁP cho 1 gateway — lưới cảm biến (PS) + xu hướng.
- * ⚠️ Đơn vị (Pa/mmH₂O…) là PLACEHOLDER, chờ khách chốt. Tô màu cảnh báo CHỈ khi đã cấu hình
+ * LƯU Ý: Đơn vị (Pa/mmH₂O…) là PLACEHOLDER, chờ khách chốt. Tô màu cảnh báo CHỈ khi đã cấu hình
  * ngưỡng khu vực (không fabricate default vì chưa chốt đơn vị) — nhất quán với cảnh báo BE.
  */
 export function GatewayPressurePanel({

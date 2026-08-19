@@ -1,6 +1,7 @@
 import { api } from '@/store/api';
 import type { ThresholdMap } from '@/lib/thresholds';
 import { sortDevices } from '@/lib/deviceSort';
+import type { Device as ParticleDeviceLike } from '@/features/particle/types';
 import type {
   Gateway,
   GatewayDevice,
@@ -152,6 +153,19 @@ export const gatewayApi = api.injectEndpoints({
       invalidatesTags: ['Device', 'Gateway', 'Org'],
     }),
 
+    // ===== Danh sách cảm biến ĐỘC LẬP theo loại (trang Lịch sử chung + bảng DCP) =====
+    // Mirror /devices của particle: quyền pressure.view / th.view, đã lọc scope + hidden ở BE.
+    getPressureDevices: build.query<ParticleDeviceLike[], void>({
+      query: () => ({ url: '/pressure/devices' }),
+      transformResponse: (res: ParticleDeviceLike[]) => sortDevices(res),
+      providesTags: ['Device'],
+    }),
+    getThDevices: build.query<ParticleDeviceLike[], void>({
+      query: () => ({ url: '/th/devices' }),
+      transformResponse: (res: ParticleDeviceLike[]) => sortDevices(res),
+      providesTags: ['Device'],
+    }),
+
     // ===== Reading mới nhất (toàn hệ — FE lọc theo thiết bị của gateway) =====
     // Endpoint dùng chung với dashboard 1K/chênh áp/nhiệt-ẩm; quyền view per-feature ở BE.
     getGwParticleLatest: build.query<ParticleLatest[], void>({
@@ -203,6 +217,8 @@ export const gatewayApi = api.injectEndpoints({
 
 export const {
   useGetGatewaysQuery,
+  useGetPressureDevicesQuery,
+  useGetThDevicesQuery,
   useGetGatewayDeviceTypesQuery,
   useGetGatewaySummaryQuery,
   useGetLiveSerialsQuery,

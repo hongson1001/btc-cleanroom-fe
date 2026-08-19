@@ -277,4 +277,48 @@ export const thresholds = {
     zh: '超限',
     th: 'เกิน',
   },
+
+  // Chu kỳ LƯU mẫu tầng thu thập (URS 7.2.6)
+  'thresholds.samplingTitle': {
+    vi: 'Chu kỳ lưu mẫu (tầng thu thập)',
+    en: 'Sampling interval (collection layer)',
+    zh: '采样保存周期（采集层）',
+    th: 'รอบการบันทึกตัวอย่าง (ชั้นเก็บข้อมูล)',
+  },
+  'thresholds.samplingDesc': {
+    vi: 'Áp cho MỌI cảm biến (hạt bụi, chênh áp, nhiệt-ẩm): thiết bị gửi dày cỡ nào thì màn hình thời gian thực vẫn cập nhật đủ, nhưng cơ sở dữ liệu chỉ LƯU 1 mẫu mỗi chu kỳ đã chọn — giảm dung lượng khi lưu 5 năm. Chọn "Lưu mọi mẫu" để tắt.',
+    en: 'Applies to ALL sensors (particles, pressure, temp-humidity): however fast devices push, the realtime screen still updates fully, but the database only STORES one sample per chosen interval — reducing storage for 5-year retention. Choose "Store every sample" to disable.',
+    zh: '适用于所有传感器（尘埃粒子、压差、温湿度）：无论设备推送多快，实时画面仍完整更新，但数据库每个周期只保存一个样本——降低 5 年存储量。选择“保存每个样本”即关闭。',
+    th: 'ใช้กับเซ็นเซอร์ทุกตัว (อนุภาค ความดันต่าง อุณหภูมิ-ความชื้น): อุปกรณ์ส่งถี่แค่ไหน หน้าจอเรียลไทม์ยังอัปเดตครบ แต่ฐานข้อมูลบันทึกเพียง 1 ตัวอย่างต่อรอบที่เลือก — ลดพื้นที่จัดเก็บ 5 ปี เลือก "บันทึกทุกตัวอย่าง" เพื่อปิด',
+  },
+  'thresholds.samplingOff': {
+    vi: 'Lưu mọi mẫu',
+    en: 'Store every sample',
+    zh: '保存每个样本',
+    th: 'บันทึกทุกตัวอย่าง',
+  },
+  'thresholds.samplingMin': {
+    vi: '{n} phút / mẫu',
+    en: '{n} min / sample',
+    zh: '{n} 分钟／样本',
+    th: '{n} นาที / ตัวอย่าง',
+  },
+  'thresholds.samplingHour': {
+    vi: '{n} giờ / mẫu',
+    en: '{n} hour / sample',
+    zh: '{n} 小时／样本',
+    th: '{n} ชั่วโมง / ตัวอย่าง',
+  },
+  'thresholds.samplingSaved': {
+    vi: 'Đã lưu chu kỳ lưu mẫu',
+    en: 'Sampling interval saved',
+    zh: '采样周期已保存',
+    th: 'บันทึกรอบการบันทึกตัวอย่างแล้ว',
+  },
+  'thresholds.samplingFailed': {
+    vi: 'Lưu chu kỳ thất bại',
+    en: 'Failed to save interval',
+    zh: '保存周期失败',
+    th: 'บันทึกรอบไม่สำเร็จ',
+  },
 } satisfies Dict;

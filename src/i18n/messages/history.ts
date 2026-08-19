@@ -9,6 +9,56 @@ export const history = {
     zh: '尘埃粒子历史',
     th: 'ประวัติอนุภาคฝุ่น',
   },
+  // Tiêu đề header CHUNG (trang giờ gồm cả hạt + chênh áp — tiêu đề panel đổi theo loại).
+  'history.pageTitle': {
+    vi: 'Lịch sử',
+    en: 'History',
+    zh: '历史数据',
+    th: 'ประวัติ',
+  },
+  // Chênh áp trong trang Lịch sử chung (YC khách BCT, khối H)
+  'history.titlePressure': {
+    vi: 'Lịch sử chênh áp',
+    en: 'Differential pressure history',
+    zh: '压差历史',
+    th: 'ประวัติความดันต่าง',
+  },
+  'history.kindField': {
+    vi: 'Loại dữ liệu',
+    en: 'Data type',
+    zh: '数据类型',
+    th: 'ประเภทข้อมูล',
+  },
+  'history.kindParticle': {
+    vi: 'Đếm hạt',
+    en: 'Particles',
+    zh: '尘埃粒子',
+    th: 'นับอนุภาค',
+  },
+  'history.reportTitlePressure': {
+    vi: 'BÁO CÁO LỊCH SỬ — CHÊNH ÁP',
+    en: 'DIFFERENTIAL PRESSURE HISTORY REPORT',
+    zh: '压差历史报表',
+    th: 'รายงานประวัติความดันต่าง',
+  },
+  'history.colPs': {
+    vi: 'Chênh áp (Pa)',
+    en: 'Diff. pressure (Pa)',
+    zh: '压差 (Pa)',
+    th: 'ความดันต่าง (Pa)',
+  },
+  'history.avgPs': {
+    vi: 'gộp trung bình chênh áp',
+    en: 'averaged differential pressure',
+    zh: '压差求平均',
+    th: 'ค่าเฉลี่ยความดันต่าง',
+  },
+  'history.linearScale': {
+    vi: 'thang tuyến tính',
+    en: 'linear scale',
+    zh: '线性刻度',
+    th: 'สเกลเชิงเส้น',
+  },
 
   // Bộ lọc
   'history.counterField': {

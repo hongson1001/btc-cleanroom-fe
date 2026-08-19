@@ -1,7 +1,9 @@
 'use client';
 import { useMemo, useState } from 'react';
+import { ChevronDown, TrendingUp } from 'lucide-react';
 import { Panel } from '@/components/common/Panel';
 import { SelectField } from '@/components/common/SelectField';
+import { cn } from '@/lib/utils';
 import {
   defaultLeveler,
   type Leveler,
@@ -67,6 +69,21 @@ function meanOf(
   return n ? sum / n : null;
 }
 
+/** Máy có TB CAO NHẤT của 1 metric (YC khách: "máy đang có giá trị cao nhất"). */
+function topOf(
+  rows: AverageReading[],
+  key: keyof AverageReading,
+): { deviceId: string; value: number } | null {
+  let best: { deviceId: string; value: number } | null = null;
+  for (const r of rows) {
+    const v = r[key];
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      if (!best || v > best.value) best = { deviceId: r.deviceId, value: v };
+    }
+  }
+  return best;
+}
+
 /**
  * TRUNG BÌNH HỆ THỐNG (1K) — 7 thẻ (5 cỡ hạt + nhiệt độ + độ ẩm) = trung bình của TẤT CẢ máy
  * đếm hạt trong gateway, qua cửa sổ THỜI GIAN người dùng TỰ ĐIỀN (số + đơn vị phút/giờ).
@@ -100,10 +117,18 @@ export function GatewayAverageCards({
   });
 
   // Lọc về đúng máy của gateway rồi tính trung bình từng metric.
+  // GIỮ THỨ TỰ theo prop `devices` (đã natural-sort tại nguồn) cho bảng TB từng máy.
   const rows = useMemo(() => {
-    const ids = new Set(devices.map((d) => d.id));
-    return data.filter((r) => ids.has(r.deviceId));
+    const byId = new Map(data.map((r) => [r.deviceId, r]));
+    return devices
+      .map((d) => byId.get(d.id))
+      .filter((r): r is AverageReading => !!r);
   }, [data, devices]);
+
+  const nameOf = useMemo(() => {
+    const m = new Map(devices.map((d) => [d.id, d.name]));
+    return (id: string) => m.get(id) ?? id;
+  }, [devices]);
 
   const cards = useMemo(() => {
     const particles = PARTICLE_BINS.map((b) => {
@@ -114,6 +139,7 @@ export function GatewayAverageCards({
         unit: t('overview.particlesPerM3'),
         value: fmt(avg),
         color: valColor(lv, b.color),
+        top: topOf(rows, b.key),
       };
     });
     const ranges = RANGE_METRICS.map((m) => {
@@ -124,10 +150,19 @@ export function GatewayAverageCards({
         label: t(m.labelKey),
         value: fmtDec(avg),
         color: valColor(lv, m.color),
+        top: topOf(rows, m.key),
       };
     });
     return [...particles, ...ranges];
   }, [rows, lvl, t]);
+
+  // Bảng TB TỪNG MÁY (YC khách, khối C): hàng = máy, cột = 7 chỉ số; đánh dấu ô cao nhất.
+  const [showPerDevice, setShowPerDevice] = useState(true);
+  const topIdByMetric = useMemo(() => {
+    const m = new Map<string, string | null>();
+    for (const c of cards) m.set(c.key, c.top?.deviceId ?? null);
+    return m;
+  }, [cards]);
 
   const winLabel = `${Math.max(1, Math.floor(Number(win) || 1))} ${unit === 'hour' ? t('common.hour') : t('common.minute')}`;
 
@@ -176,9 +211,128 @@ export function GatewayAverageCards({
               {c.value}
             </p>
             <p className="text-[10px] text-muted-foreground">{c.unit}</p>
+            {/* Máy đang CAO NHẤT của chỉ số này (YC khách) — chỉ hữu ích khi ≥2 máy. */}
+            {rows.length > 1 && c.top && (
+              <p
+                className="mt-1 flex items-center gap-1 truncate text-[10px] text-muted-foreground"
+                title={`${t('overview.highestBadge')}: ${nameOf(c.top.deviceId)}`}
+              >
+                <TrendingUp className="h-3 w-3 shrink-0 text-warn" />
+                <span className="truncate">{nameOf(c.top.deviceId)}</span>
+              </p>
+            )}
           </div>
         ))}
       </div>
+
+      {/* Bảng TRUNG BÌNH TỪNG MÁY — ô đậm + icon TrendingUp = máy cao nhất của cột đó. */}
+      {rows.length > 0 && (
+        <div className="mt-3">
+          <button
+            onClick={() => setShowPerDevice((s) => !s)}
+            className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground transition-colors hover:text-accent"
+          >
+            <ChevronDown
+              className={cn(
+                'h-3.5 w-3.5 transition-transform',
+                !showPerDevice && '-rotate-90',
+              )}
+            />
+            {t('overview.perDeviceTitle')}
+          </button>
+          {showPerDevice && (
+            <div className="mt-2 overflow-x-auto rounded-lg border border-edge">
+              <table className="w-full text-xs">
+                <thead className="bg-foreground/5 text-left uppercase tracking-wide text-muted-foreground">
+                  <tr>
+                    <th className="whitespace-nowrap px-2.5 py-1.5">
+                      {t('overview.deviceCol')}
+                    </th>
+                    {PARTICLE_BINS.map((b) => (
+                      <th
+                        key={b.key}
+                        className="whitespace-nowrap px-2.5 py-1.5 text-right normal-case"
+                      >
+                        {b.label}
+                      </th>
+                    ))}
+                    {RANGE_METRICS.map((m) => (
+                      <th
+                        key={m.key}
+                        className="whitespace-nowrap px-2.5 py-1.5 text-right"
+                      >
+                        {t(m.labelKey)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-edge">
+                  {rows.map((r) => (
+                    <tr key={r.deviceId} className="hover:bg-foreground/5">
+                      <td className="max-w-[160px] truncate whitespace-nowrap px-2.5 py-1.5 text-foreground">
+                        {nameOf(r.deviceId)}
+                      </td>
+                      {PARTICLE_BINS.map((b) => {
+                        const v = r[b.key];
+                        const lv = lvl.configured(b.key)
+                          ? lvl.level(b.key, v)
+                          : 'ok';
+                        const isTop =
+                          rows.length > 1 &&
+                          topIdByMetric.get(b.key) === r.deviceId;
+                        return (
+                          <td
+                            key={b.key}
+                            className={cn(
+                              'whitespace-nowrap px-2.5 py-1.5 text-right font-mono tabular-nums',
+                              lv === 'danger' && 'text-danger',
+                              lv === 'warn' && 'text-warn',
+                              isTop && 'font-semibold',
+                            )}
+                            title={isTop ? t('overview.highestBadge') : undefined}
+                          >
+                            {isTop && (
+                              <TrendingUp className="mr-1 inline h-3 w-3 align-[-1px] text-warn" />
+                            )}
+                            {fmt(v)}
+                          </td>
+                        );
+                      })}
+                      {RANGE_METRICS.map((m) => {
+                        const v = r[m.key];
+                        const lv = lvl.configured(m.key)
+                          ? lvl.rangeLevel(m.key, v)
+                          : 'ok';
+                        const isTop =
+                          rows.length > 1 &&
+                          topIdByMetric.get(m.key) === r.deviceId;
+                        return (
+                          <td
+                            key={m.key}
+                            className={cn(
+                              'whitespace-nowrap px-2.5 py-1.5 text-right font-mono tabular-nums',
+                              lv === 'danger' && 'text-danger',
+                              lv === 'warn' && 'text-warn',
+                              isTop && 'font-semibold',
+                            )}
+                            title={isTop ? t('overview.highestBadge') : undefined}
+                          >
+                            {isTop && (
+                              <TrendingUp className="mr-1 inline h-3 w-3 align-[-1px] text-warn" />
+                            )}
+                            {fmtDec(v)}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
       <p className="mt-2 text-[11px] text-muted-foreground">
         {t('overview.averageSummary', { win: winLabel, count: rows.length })}
         {isFetching ? t('overview.updatingSuffix') : ''}

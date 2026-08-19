@@ -47,6 +47,25 @@ export const overview = {
     zh: ' · 更新中…',
     th: ' · กำลังอัปเดต…',
   },
+  // Trung bình TỪNG MÁY + máy cao nhất (YC khách BCT, khối C)
+  'overview.perDeviceTitle': {
+    vi: 'Trung bình từng máy',
+    en: 'Per-device average',
+    zh: '各设备平均值',
+    th: 'ค่าเฉลี่ยรายเครื่อง',
+  },
+  'overview.highestBadge': {
+    vi: 'Máy cao nhất',
+    en: 'Highest device',
+    zh: '最高设备',
+    th: 'เครื่องที่ค่าสูงสุด',
+  },
+  'overview.deviceCol': {
+    vi: 'Máy đo',
+    en: 'Device',
+    zh: '设备',
+    th: 'เครื่องวัด',
+  },
   'overview.detailMonitoring': {
     vi: 'GIÁM SÁT CHI TIẾT TỪNG MÁY',
     en: 'PER-DEVICE DETAILED MONITORING',

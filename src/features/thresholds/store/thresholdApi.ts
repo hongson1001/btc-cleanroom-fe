@@ -49,6 +49,21 @@ export const thresholdApi = api.injectEndpoints({
       }),
       invalidatesTags: ['Threshold'],
     }),
+
+    // ===== Chu kỳ LƯU mẫu tầng thu thập (URS 7.2.6, quyền settings.manage) =====
+    getSamplingInterval: build.query<{ intervalSec: number }, void>({
+      query: () => '/admin/settings/sampling',
+    }),
+    setSamplingInterval: build.mutation<
+      { ok: boolean; intervalSec: number },
+      number
+    >({
+      query: (intervalSec) => ({
+        url: '/admin/settings/sampling',
+        method: 'PUT',
+        body: { intervalSec },
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -58,4 +73,6 @@ export const {
   useUpsertThresholdMutation,
   useUpsertThresholdsMutation,
   useDeleteThresholdMutation,
+  useGetSamplingIntervalQuery,
+  useSetSamplingIntervalMutation,
 } = thresholdApi;
